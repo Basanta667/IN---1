@@ -20,13 +20,13 @@ function updateStatus(id: string, currentlyOnline: boolean) {
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
 
   app.use(express.json());
 
   // API Routes
   app.get("/api/health", (req, res) => {
-    res.json({ status: "ok", netlify: !!process.env.NETLIFY });
+    res.json({ status: "ok" });
   });
 
   app.get("/api/config-check", (req, res) => {
@@ -261,7 +261,7 @@ async function startServer() {
       appType: "spa",
     });
     app.use(vite.middlewares);
-  } else if (!process.env.NETLIFY) {
+  } else {
     const distPath = path.join(process.cwd(), "dist");
     app.use(express.static(distPath));
     app.get("*", (req, res) => {
@@ -269,43 +269,14 @@ async function startServer() {
     });
   }
 
-  // app.listen only if not in serverless environment
-  if (process.env.NODE_ENV !== "production" || !process.env.NETLIFY) {
-    app.listen(PORT, "0.0.0.0", () => {
-      console.log(`Server running on http://localhost:${PORT}`);
-    });
-  }
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+  });
 
   return app;
 }
 
-const appPromise = startServer();
-
-// For Netlify Functions
-import serverless from "serverless-http";
-
-let cachedHandler: any;
-
-export const handler = async (event: any, context: any) => {
-  context.callbackWaitsForEmptyEventLoop = false;
-  try {
-    if (!cachedHandler) {
-      console.log("Initializing serverless app...");
-      const app = await appPromise;
-      cachedHandler = serverless(app);
-    }
-    return await cachedHandler(event, context);
-  } catch (error: any) {
-    console.error("Critical Netlify Function Error:", error);
-    return {
-      statusCode: 502,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        error: "Bad Gateway",
-        message: error.message,
-        stack: process.env.NODE_ENV === "development" ? error.stack : undefined,
-        path: event.path
-      })
-    };
-  }
-};
+startServer().catch((err) => {
+  console.error("Failed to start server:", err);
+  process.exit(1);
+});

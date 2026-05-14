@@ -239,7 +239,7 @@ export default function App() {
                 <Database className="w-6 h-6 sm:w-8 sm:h-8" />
               </div>
               <div className="flex flex-col min-w-0">
-                <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 mb-1">Instance Metrics</span>
+                <span className="text-[9px] sm:text-[10px] font-black uppercase tracking-[0.2em] text-slate-500 mb-1">Server</span>
                 <div className="flex items-center gap-2 sm:gap-4">
                   <div className="flex flex-col">
                     <span className="text-2xl sm:text-4xl font-bold tracking-tighter text-white leading-none">{serverStats?.total ?? 0}</span>
