@@ -71,6 +71,7 @@ export default function App() {
   const [config, setConfig] = useState<ConfigStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [panelOffline, setPanelOffline] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [, setTick] = useState(0);
@@ -93,11 +94,17 @@ export default function App() {
         setTotalUsers(nodesRes.data.total_users || 0);
         setServerStats(nodesRes.data.server_stats || { total: 0, online: 0, offline: 0 });
         setDiscordStats(nodesRes.data.discord_stats);
+        setPanelOffline(false);
       }
       setError(null);
     } catch (err: any) {
-      const backendError = err.response?.data?.details || err.response?.data?.message || err.response?.data?.error;
-      setError(backendError ? `${err.message}: ${backendError}` : err.message);
+      if (err.response?.data?.code === 'PANEL_OFFLINE') {
+        setPanelOffline(true);
+        setError("Warning: Cannot reach the Pterodactyl Panel. Management functions may be limited.");
+      } else {
+        const backendError = err.response?.data?.details || err.response?.data?.message || err.response?.data?.error;
+        setError(backendError ? `${err.message}: ${backendError}` : err.message);
+      }
     } finally {
       setLoading(false);
       setIsRefreshing(false);
@@ -182,10 +189,21 @@ export default function App() {
               <h1 className="text-lg sm:text-xl font-bold tracking-tight">FakeCloud Status</h1>
               <div className="flex items-center gap-2">
                 <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                  <span className={cn(
+                    "absolute inline-flex h-full w-full rounded-full opacity-75",
+                    panelOffline ? "animate-pulse bg-amber-400" : "animate-ping bg-emerald-400"
+                  )}></span>
+                  <span className={cn(
+                    "relative inline-flex rounded-full h-2 w-2",
+                    panelOffline ? "bg-amber-500" : "bg-emerald-500"
+                  )}></span>
                 </span>
-                <span className="text-[10px] uppercase tracking-[0.2em] text-emerald-400 font-bold">All Systems Online</span>
+                <span className={cn(
+                  "text-[10px] uppercase tracking-[0.2em] font-bold",
+                  panelOffline ? "text-amber-400" : "text-emerald-400"
+                )}>
+                  {panelOffline ? "Partial Outage" : "All Systems Online"}
+                </span>
               </div>
             </div>
           </div>

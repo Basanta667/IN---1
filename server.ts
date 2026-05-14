@@ -245,7 +245,19 @@ async function startServer() {
         discord_stats: discordStats
       });
     } catch (error: any) {
+      const isConnectionError = !error.response || error.code === 'ECONNREFUSED' || error.code === 'ETIMEDOUT' || error.status === 502 || error.status === 503 || error.status === 504;
+      
       console.error("Pterodactyl API Error:", error.response?.data || error.message);
+      
+      if (isConnectionError) {
+        return res.status(503).json({
+          error: "Pterodactyl Panel Offline",
+          message: "Could not connect to the Pterodactyl Panel. Cloudflare or the host might be down.",
+          details: error.message,
+          code: "PANEL_OFFLINE"
+        });
+      }
+
       res.status(error.response?.status || 500).json({
         error: "Failed to fetch nodes from Pterodactyl",
         details: error.response?.data || error.message,
